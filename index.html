@@ -998,6 +998,37 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
     measure();
   })();
+
+  // Горизонтальные ленты (каталог проектов, оглавление): колесо мыши и перетаскивание.
+  // Колесо перехватываем, только пока лента может ехать в эту сторону, – иначе страница скроллится как обычно.
+  document.querySelectorAll('.ribbon, .toc ol').forEach(function (el) {
+    el.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      var d = e.deltaY;
+      var atStart = el.scrollLeft <= 0;
+      var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      if ((d < 0 && !atStart) || (d > 0 && !atEnd)) { e.preventDefault(); el.scrollLeft += d; }
+    }, { passive: false });
+    var down = false, startX = 0, startL = 0, moved = false;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; moved = false; startX = e.clientX; startL = el.scrollLeft;
+      el.style.scrollSnapType = 'none';
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) moved = true;
+      el.scrollLeft = startL - dx;
+    });
+    el.addEventListener('pointerup', function () { down = false; el.style.scrollSnapType = ''; });
+    el.addEventListener('pointercancel', function () { down = false; el.style.scrollSnapType = ''; });
+    // после перетаскивания не даём сработать ссылке под курсором
+    el.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    el.querySelectorAll('img').forEach(function (img) { img.draggable = false; });
+  });
 </script>
 </body>
 </html>
